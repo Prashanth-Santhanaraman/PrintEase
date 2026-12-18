@@ -6,20 +6,33 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    axios
-      .post("http://localhost:4000/api/auth/signUp", { name, email, password })
-      .then(() => {
-        navigate("/");
-        setLoading(false);
-      })
-      .catch((err) => console.error(err));
+    setErrorMessage("");
+
+    try {
+      await axios.post("http://localhost:4000/api/auth/signUp", {
+        name,
+        email,
+        phone,
+        password,
+      });
+      navigate("/");
+    } catch (error) {
+      console.error(error);
+      setErrorMessage(
+        error.response?.data?.message || "Could not create your account."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (loading) {
@@ -93,6 +106,23 @@ export default function Signup() {
               />
             </div>
             <div>
+              <label htmlFor="phone" className="mb-2 block text-sm font-semibold text-slate-700">Phone number</label>
+              <input
+                id="phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Your phone number"
+                autoComplete="tel"
+                minLength={7}
+                maxLength={20}
+                pattern="\+?[0-9\s()-]{7,20}"
+                title="Enter a valid phone number."
+                required
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+              />
+            </div>
+            <div>
               <label htmlFor="password" className="mb-2 block text-sm font-semibold text-slate-700">Password</label>
               <div className="relative">
                 <input
@@ -119,8 +149,14 @@ export default function Signup() {
               <p className="mt-2 text-xs text-slate-400">At least 8 characters, with uppercase, lowercase, and a number.</p>
             </div>
 
+            {errorMessage && (
+              <p className="text-sm font-medium text-rose-600" role="alert">
+                {errorMessage}
+              </p>
+            )}
             <button
               type="submit"
+              disabled={loading}
               className="w-full rounded-xl bg-indigo-600 px-4 py-3.5 font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-700"
             >
               Create account

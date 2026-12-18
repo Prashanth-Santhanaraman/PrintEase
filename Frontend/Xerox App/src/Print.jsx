@@ -11,6 +11,8 @@ export default function Print() {
   const [paperSize, setPaperSize] = useState("A3");
   const [printSide, setPrintSide] = useState("Single Side Print");
   const [walletAmount, setWalletAmount] = useState("");
+  const [pricing, setPricing] = useState(null);
+  const [pricingError, setPricingError] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -26,17 +28,37 @@ export default function Print() {
         console.log(res);
       })
       .catch((err) => console.error(err));
-    if (!pdfPages) return;
-    const blankAndWhite = 2;
-    const color = 5;
-    let amount = 0;
-    if (paperColor === "Black and White") {
-      amount = blankAndWhite * Number(pdfPages) * Number(copiesCount);
-    } else {
-      amount = color * Number(pdfPages) * Number(copiesCount);
+
+    axios
+      .get("http://localhost:4000/api/xerox/pricing", {
+        headers: {
+          Authorization: `${localStorage.getItem("token")}`,
+        },
+      })
+      .then((res) => {
+        setPricing(res.data.pricing);
+        setPricingError("");
+      })
+      .catch((err) => {
+        console.error(err);
+        setPricingError("Could not load current print prices. Please try again.");
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!pdfPages || !pricing) {
+      setAmount("");
+      return;
     }
-    setAmount(amount);
-  }, [pdfPages, copiesCount, paperColor]);
+    const pricePerPage =
+      paperColor === "Black and White" ? pricing.blackAndWhite : pricing.color;
+    setAmount(
+      Math.round(pricePerPage * 100) *
+        Number(pdfPages) *
+        Number(copiesCount) /
+        100
+    );
+  }, [pdfPages, copiesCount, paperColor, pricing]);
 
   // const calculateAmount = (e) => {
   //   e.preventDefault();
@@ -58,15 +80,15 @@ export default function Print() {
   const payThroughWallet = (e) => {
     e.preventDefault();
     
-    if (walletAmount < amount) {
-      alert("No sufficient balance in wallet");
-      return;
-    }
     setLoading(true);
     axios
       .post(
         "http://localhost:4000/api/xerox/deductAmountFromWallet",
-        { amount: amount },
+        {
+          pageCount: Number(pdfPages),
+          copies: Number(copiesCount),
+          paperColor,
+        },
         {
           headers: {
             Authorization: `${localStorage.getItem("token")}`,
@@ -74,10 +96,14 @@ export default function Print() {
         }
       )
       .then((res) => {
-        console.log(res);
+        setWalletAmount(res.data.wallet);
         handleSubmit();
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setLoading(false);
+        alert(err.response?.data?.message || "Could not process wallet payment.");
+      });
   };
 
   const handleSubmit = () => {
@@ -263,9 +289,20 @@ export default function Print() {
               <span>Print type</span><span className="text-right font-medium text-white">{paperColor}</span>
             </div>
             <div className="flex justify-between gap-4 text-slate-300">
+              <span>Price per page</span>
+              <span className="font-medium text-white">
+                {pricing
+                  ? `₹${paperColor === "Black and White" ? pricing.blackAndWhite : pricing.color}`
+                  : "Loading..."}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4 text-slate-300">
               <span>Wallet balance</span><span className="font-medium text-white">₹{walletAmount || "0"}</span>
             </div>
           </div>
+          {pricingError && (
+            <p className="mb-3 text-sm text-rose-300" role="alert">{pricingError}</p>
+          )}
           <div className="flex items-end justify-between py-5">
             <span className="text-sm text-slate-300">Estimated total</span>
             <span className="text-3xl font-bold tracking-tight">₹{amount || "0"}</span>
@@ -274,7 +311,7 @@ export default function Print() {
             type="button"
             className="w-full rounded-xl bg-white px-4 py-3.5 font-semibold text-slate-950 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={payThroughWallet}
-            disabled={!selectedFile || !pdfPages || !amount}
+            disabled={!selectedFile || !pdfPages || amount === "" || !pricing || Boolean(pricingError)}
           >
             Pay with wallet
           </button>

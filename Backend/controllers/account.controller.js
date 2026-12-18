@@ -16,8 +16,8 @@ const generateHashPassword = async (password) => {
 };
 
 const signUp = async (req, res) => {
-  const { name, email, password } = req.body;
-  if (!name || !email || !password) {
+  const { name, email, password, phone } = req.body;
+  if (!name || !email || !password || typeof phone !== "string" || !phone.trim()) {
     res.status(400).json({ message: "Please fill all details" });
     return;
   }
@@ -31,6 +31,7 @@ const signUp = async (req, res) => {
       const userData = await userModel.create({
         name,
         email,
+        phone: phone.trim(),
         password: hashedPassword,
       });
       res.status(200).json({ message: "Signup successfull" });
@@ -67,7 +68,7 @@ const signIn = async (req, res) => {
     //   secure: process.env.NODE_ENV === "production",
     //   maxAge: 3600000,
     // });
-    return res.status(200).json({ token });
+    return res.status(200).json({ token, role: userData.role });
   }
 };
 

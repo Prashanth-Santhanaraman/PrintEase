@@ -51,12 +51,18 @@ export default function Myorders() {
                   </svg>
                 </span>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  document.isPrintCompleted
+                  document.isDelivered
                     ? "bg-emerald-50 text-emerald-700"
-                    : "bg-amber-50 text-amber-700"
+                    : document.isPrintCompleted
+                      ? "bg-indigo-50 text-indigo-700"
+                      : "bg-amber-50 text-amber-700"
                 }`}>
                   <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />
-                  {document.isPrintCompleted ? "Completed" : "In progress"}
+                  {document.isDelivered
+                    ? "Delivered"
+                    : document.isPrintCompleted
+                      ? "Printed"
+                      : "In progress"}
                 </span>
               </div>
 

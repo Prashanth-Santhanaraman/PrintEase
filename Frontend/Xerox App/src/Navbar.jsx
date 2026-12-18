@@ -7,19 +7,19 @@ export default function Navbar() {
   const [localLoggedIn, setLocalLoggedIn] = useState(
     localStorage.getItem("isLoggedIn") === "true"
   );
+  const [role, setRole] = useState(localStorage.getItem("role") || "User");
 
   useEffect(() => {
-    const handleStorage = () => {
+    const syncAuth = () => {
       setLocalLoggedIn(localStorage.getItem("isLoggedIn") === "true");
+      setRole(localStorage.getItem("role") || "User");
     };
-    window.addEventListener("storage", handleStorage);
+    window.addEventListener("storage", syncAuth);
 
-    const interval = setInterval(() => {
-      setLocalLoggedIn(localStorage.getItem("isLoggedIn") === "true");
-    }, 500);
+    const interval = setInterval(syncAuth, 500);
 
     return () => {
-      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("storage", syncAuth);
       clearInterval(interval);
     };
   }, []);
@@ -28,9 +28,14 @@ export default function Navbar() {
     e.preventDefault();
     localStorage.removeItem("token");
     localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("role");
     setLocalLoggedIn(false);
+    setRole("User");
     navigate("/");
   };
+
+  const isAdmin = role === "Admin";
+  const homePath = isAdmin ? "/admin" : "/home";
 
   const linkClass = ({ isActive }) =>
     `rounded-full px-4 py-2 text-sm font-medium transition ${
@@ -43,7 +48,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link
-          to={localLoggedIn ? "/home" : "/"}
+          to={localLoggedIn ? homePath : "/"}
           className="flex items-center gap-3"
           onClick={() => setMenuOpen(false)}
         >
@@ -77,10 +82,19 @@ export default function Navbar() {
         <div className="hidden items-center gap-1 md:flex">
           {localLoggedIn ? (
             <>
-              <NavLink to="/home" className={linkClass}>Home</NavLink>
-              <NavLink to="/print" className={linkClass}>New print</NavLink>
-              <NavLink to="/orders" className={linkClass}>My orders</NavLink>
-              <NavLink to="/wallet" className={linkClass}>Wallet</NavLink>
+              {isAdmin ? (
+                <>
+                  <NavLink to="/admin" end className={linkClass}>Dashboard</NavLink>
+                  <NavLink to="/admin/payments" className={linkClass}>All payments</NavLink>
+                </>
+              ) : (
+                <>
+                  <NavLink to="/home" className={linkClass}>Home</NavLink>
+                  <NavLink to="/print" className={linkClass}>New print</NavLink>
+                  <NavLink to="/orders" className={linkClass}>My orders</NavLink>
+                  <NavLink to="/wallet" className={linkClass}>Wallet</NavLink>
+                </>
+              )}
               <button
                 type="button"
                 onClick={handleLogout}
@@ -105,10 +119,19 @@ export default function Navbar() {
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {localLoggedIn ? (
               <>
-                <NavLink to="/home" className={linkClass} onClick={() => setMenuOpen(false)}>Home</NavLink>
-                <NavLink to="/print" className={linkClass} onClick={() => setMenuOpen(false)}>New print</NavLink>
-                <NavLink to="/orders" className={linkClass} onClick={() => setMenuOpen(false)}>My orders</NavLink>
-                <NavLink to="/wallet" className={linkClass} onClick={() => setMenuOpen(false)}>Wallet</NavLink>
+                {isAdmin ? (
+                  <>
+                    <NavLink to="/admin" end className={linkClass} onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
+                    <NavLink to="/admin/payments" className={linkClass} onClick={() => setMenuOpen(false)}>All payments</NavLink>
+                  </>
+                ) : (
+                  <>
+                    <NavLink to="/home" className={linkClass} onClick={() => setMenuOpen(false)}>Home</NavLink>
+                    <NavLink to="/print" className={linkClass} onClick={() => setMenuOpen(false)}>New print</NavLink>
+                    <NavLink to="/orders" className={linkClass} onClick={() => setMenuOpen(false)}>My orders</NavLink>
+                    <NavLink to="/wallet" className={linkClass} onClick={() => setMenuOpen(false)}>Wallet</NavLink>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={(event) => {

@@ -32,6 +32,10 @@ const xeroxForm = mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  isDelivered: {
+    type: Boolean,
+    default: false,
+  },
   orderId: {
     type: Number,
   },

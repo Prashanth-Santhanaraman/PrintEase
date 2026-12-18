@@ -6,10 +6,10 @@ const {
   uploadDocumentDrive,
   getPDFPages,
   getWalletAmount,
-  deductWalletAmount,
   getUserDocumentDetails,
   getAllFiles,
 } = require("../controllers/main.controller");
+const { getPricing, deductWalletAmount } = require("../controllers/pricing.controller");
 
 const upload = multer({ dest: "uploads/" });
 
@@ -20,6 +20,7 @@ router.post(
   uploadDocumentDrive
 );
 router.post("/getPDFPages", upload.single("file"), getPDFPages);
+router.get("/pricing", getPricing);
 router.get("/getWalletStatus", getWalletAmount);
 router.post("/deductAmountFromWallet", deductWalletAmount);
 router.get("/getUserDocuments", getUserDocumentDetails);

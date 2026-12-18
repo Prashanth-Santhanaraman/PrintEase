@@ -13,9 +13,11 @@ export default function Login() {
     axios
       .post("http://localhost:4000/api/auth/signIn", { email, password })
       .then((res) => {
+        const role = res.data.role || "User";
         localStorage.setItem("token", res.data.token);
         localStorage.setItem("isLoggedIn", "true");
-        navigate("/home");
+        localStorage.setItem("role", role);
+        navigate(role === "Admin" ? "/admin" : "/home");
       })
       .catch((err) => console.error(err));
   };

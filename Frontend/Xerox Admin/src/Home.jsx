@@ -8,7 +8,11 @@ export default function Home() {
   const [username, setUsername] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [documents, setDocuments] = useState([]);
-  const [id, setId] = useState("");
+  const [updatingId, setUpdatingId] = useState("");
+  const [pricing, setPricing] = useState({ blackAndWhite: 2, color: 5 });
+  const [isSavingPricing, setIsSavingPricing] = useState(false);
+  const [pricingMessage, setPricingMessage] = useState("");
+
   useEffect(() => {
     axios
       .get("http://localhost:4000/api/xerox/getUserInfo", {
@@ -39,24 +43,89 @@ export default function Home() {
       .catch((err) => {
         console.error(err);
       });
+
+    axios
+      .get("http://localhost:4000/api/admin/xerox/pricing", {
+        headers: {
+          Authorization: `${localStorage.getItem("token")}`,
+        },
+      })
+      .then((res) => setPricing(res.data.pricing))
+      .catch((err) => {
+        console.error(err);
+        setPricingMessage("Could not load print pricing.");
+      });
   }, []);
 
-  const handleMarkComplete = (e) => {
-    // e.preventDefault();
-    axios
-      .put(
-        "http://localhost:4000/api/admin/xerox/markAsComplete",
+  const handlePricingChange = (event) => {
+    const { name, value } = event.target;
+    setPricing((currentPricing) => ({
+      ...currentPricing,
+      [name]: value,
+    }));
+    setPricingMessage("");
+  };
+
+  const handleSavePricing = async (event) => {
+    event.preventDefault();
+    setIsSavingPricing(true);
+    setPricingMessage("");
+
+    try {
+      const { data } = await axios.put(
+        "http://localhost:4000/api/admin/xerox/pricing",
         {
-          id: id,
+          blackAndWhite: Number(pricing.blackAndWhite),
+          color: Number(pricing.color),
         },
         {
           headers: {
             Authorization: `${localStorage.getItem("token")}`,
           },
         }
-      )
-      .then((res) => alert("Successfully Changed"))
-      .catch((err) => console.error(err));
+      );
+      setPricing(data.pricing);
+      setPricingMessage("Pricing saved. Customers will see these rates.");
+    } catch (error) {
+      console.error(error);
+      setPricingMessage(
+        error.response?.data?.message || "Could not save print pricing."
+      );
+    } finally {
+      setIsSavingPricing(false);
+    }
+  };
+
+  const handleUpdateStatus = async (documentId, status) => {
+    setUpdatingId(documentId);
+    try {
+      await axios.put(
+        `http://localhost:4000/api/admin/xerox/markAs${status}`,
+        { id: documentId },
+        {
+          headers: {
+            Authorization: `${localStorage.getItem("token")}`,
+          },
+        }
+      );
+      setDocuments((currentDocuments) =>
+        currentDocuments.map((document) =>
+          document.documentGdriveId === documentId
+            ? {
+                ...document,
+                ...(status === "Complete"
+                  ? { isPrintCompleted: true }
+                  : { isDelivered: true }),
+              }
+            : document
+        )
+      );
+    } catch (error) {
+      console.error(error);
+      alert(error.response?.data?.message || "Could not update order status.");
+    } finally {
+      setUpdatingId("");
+    }
   };
   return (
     <>
@@ -68,6 +137,51 @@ export default function Home() {
             <h1 className="text-3xl">
               Hello <span className="font-bold">{username}</span>👋!
             </h1>
+            <div className="mt-4 flex justify-evenly">
+              <section className="card w-full max-w-2xl bg-base-100 shadow-sm border">
+                <form className="card-body" onSubmit={handleSavePricing}>
+                  <h2 className="card-title">Print pricing</h2>
+                  <p className="text-sm text-base-content/70">
+                    Set the price per page in rupees. Updated rates are used for
+                    customer estimates and wallet payments.
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="form-control">
+                      <span className="label-text">Black &amp; white (₹ / page)</span>
+                      <input
+                        name="blackAndWhite"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        required
+                        value={pricing.blackAndWhite}
+                        onChange={handlePricingChange}
+                        className="input input-bordered mt-2"
+                      />
+                    </label>
+                    <label className="form-control">
+                      <span className="label-text">Color (₹ / page)</span>
+                      <input
+                        name="color"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        required
+                        value={pricing.color}
+                        onChange={handlePricingChange}
+                        className="input input-bordered mt-2"
+                      />
+                    </label>
+                  </div>
+                  <div className="card-actions items-center justify-between">
+                    <p className="text-sm" role="status">{pricingMessage}</p>
+                    <button className="btn btn-primary" type="submit" disabled={isSavingPricing}>
+                      {isSavingPricing ? "Saving..." : "Save pricing"}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            </div>
             <div className="mt-4 flex justify-evenly">
               {/* <div className="card bg-primary text-primary-content w-96">
                 <div className="card-body">
@@ -103,11 +217,17 @@ export default function Home() {
                       <p>Description: {document.description}</p>
                       <p>Number of copies: {document.copies}</p>
                       <p>Print sides: {document.printSides}</p>
-
-                      {/* <p className="mt-4">
+                      <p>Customer: {document.userName || "—"}</p>
+                      <p>Email: {document.userEmail || "—"}</p>
+                      <p>Phone: {document.userPhone || "Not available"}</p>
+                      <p>
                         Status:{" "}
-                        {!document.printSides ? "Completed" : "Not Completed"}
-                      </p> */}
+                        {document.isDelivered
+                          ? "Delivered"
+                          : document.isPrintCompleted
+                            ? "Printed"
+                            : "Pending"}
+                      </p>
 
                       {document.documentGdriveId ? (
                         <>
@@ -131,20 +251,25 @@ export default function Home() {
                             </button>
                           </a>
                           {/* {setId(document.documentGdriveId)} */}
-                          {!document.isPrintCompleted ? (
-                            <>
-                              <button
-                                className="btn btn-block btn-warning btn-sm mt-4"
-                                onClick={() => {
-                                  setId(document.documentGdriveId);
-                                  handleMarkComplete();
-                                }}
-                              >
-                                Mark As Complete
-                              </button>
-                            </>
-                          ) : (
-                            <><button className="btn btn-block btn-warning btn-disabled btn-sm mt-4">Completed</button></>
+                          {!document.isDelivered && (
+                            <button
+                              className="btn btn-block btn-warning btn-sm mt-4"
+                              disabled={updatingId === document.documentGdriveId}
+                              onClick={() =>
+                                handleUpdateStatus(
+                                  document.documentGdriveId,
+                                  document.isPrintCompleted
+                                    ? "Delivered"
+                                    : "Complete"
+                                )
+                              }
+                            >
+                              {updatingId === document.documentGdriveId
+                                ? "Updating..."
+                                : document.isPrintCompleted
+                                  ? "Mark As Delivered"
+                                  : "Mark As Printed"}
+                            </button>
                           )}
                         </>
                       ) : (
