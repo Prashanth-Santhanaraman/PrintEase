@@ -14,6 +14,13 @@ const userSchema = mongoose.Schema({
     type: String,
     required: true,
   },
+  verificationCode: {
+    type: Number,
+  },
+  isAccountVerified: {
+    type: Boolean,
+    default: false,
+  },
   wallet: {
     type: Number,
     default: 0,

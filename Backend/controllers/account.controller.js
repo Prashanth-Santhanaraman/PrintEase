@@ -4,6 +4,11 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/user.model");
 
+const generateVerificationCode = () => {
+  const randomNumber = Math.floor(100000 + Math.random() * 900000);
+  return randomNumber;
+};
+
 const generateHashPassword = async (password) => {
   const salt = await bcrypt.genSalt(10);
   const hash = await bcrypt.hash(password, salt);
@@ -47,7 +52,7 @@ const signIn = async (req, res) => {
   }
   const userData = await userModel.findOne({ email: email });
   if (!userData) return res.status(404).json({ message: "User not found" });
-  console.log(userData)
+  console.log(userData);
   const isPasswordMatch = await bcrypt.compare(password, userData.password);
   console.log(userData);
   if (!isPasswordMatch) {
@@ -64,6 +69,16 @@ const signIn = async (req, res) => {
     // });
     return res.status(200).json({ token });
   }
+};
+
+const sendVerifyOtp = async(req, res) => {
+  const { email } = req.body;
+  const userDetail = await userModel.findOne({email:email})
+  if(userDetail.isAccountVerified){
+    return res.status(400).json({message:"Already Verified"})
+  }
+
+  
 };
 
 module.exports = { signUp, signIn };

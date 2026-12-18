@@ -19,18 +19,22 @@ const allDocumentsDetails = async (req, res) => {
 const markComplete = async (req, res) => {
   const { id } = req.body;
 
-  try {
-    const result = await userModel.updateMany(
-      { "documents.documentGdriveId": id },
-      { $set: { "documents.$.isPrintCompleted": true } }
-    );
-    // if (result.modifiedCount === 0) {
-    //   return res.status(404).json({ message: "Document not found" });
-    // }
-    return res.status(200).json({ message: "Successfully changed!" });
-  } catch (error) {
-    return res.status(500).json({ message: "Server error", error });
+try {
+  const result = await userModel.updateMany(
+    { "documents.documentGdriveId": id },
+    { $set: { "documents.$[elem].isPrintCompleted": true } },
+    { arrayFilters: [{ "elem.documentGdriveId": id }] }
+  );
+  console.log(result);
+
+  if (!result.modifiedCount) {
+    return res.status(404).json({ message: "Document not found or already completed" });
   }
+
+  res.status(200).json({ message: "Successfully changed!" });
+} catch (error) {
+  res.status(500).json({ message: "Server error", error: error.message });
+}
   //   const userDetail = await userModel.findOne({ documentGdriveId: id });
   //   if(!userDetail) return res.status(404).json({message:"id not matched"})
   //   userDetail.isPrintCompleted = true;

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import "./App.css";
 import Login from "./Login";
@@ -9,10 +8,11 @@ import Wallet from "./Wallet";
 import Loading from "./Loading";
 import Myorders from "./Myorders";
 import Signup from "./Signup";
+import PaymentSuccess from "./Payment/PaymentSuccess";
+import PaymentFailure from "./Payment/PaymentFailure";
+import PaymentHistory from "./Payment/PaymentHistory";
 
 function App() {
-  const [count, setCount] = useState(0);
-
   return (
     <>
       <Router>
