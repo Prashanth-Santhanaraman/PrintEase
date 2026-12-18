@@ -71,6 +71,11 @@ export default function AdminHome() {
   const [pricing, setPricing] = useState({ blackAndWhite: 2, color: 5 });
   const [isSavingPricing, setIsSavingPricing] = useState(false);
   const [pricingStatus, setPricingStatus] = useState({ type: "", text: "" });
+  const [walletUsers, setWalletUsers] = useState([]);
+  const [selectedWalletUser, setSelectedWalletUser] = useState("");
+  const [walletAmount, setWalletAmount] = useState("");
+  const [isRechargingWallet, setIsRechargingWallet] = useState(false);
+  const [walletStatus, setWalletStatus] = useState({ type: "", text: "" });
   const [completingId, setCompletingId] = useState(null);
   const [orderFilter, setOrderFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -110,6 +115,19 @@ export default function AdminHome() {
           text: "Could not load print pricing.",
         });
       });
+
+    axios
+      .get("http://localhost:4000/api/admin/xerox/wallet/users", {
+        headers: { Authorization: `${token}` },
+      })
+      .then((res) => setWalletUsers(res.data.users || []))
+      .catch((err) => {
+        console.error(err);
+        setWalletStatus({
+          type: "error",
+          text: "Could not load customers.",
+        });
+      });
   }, []);
 
   const handlePricingChange = (event) => {
@@ -145,6 +163,44 @@ export default function AdminHome() {
       });
     } finally {
       setIsSavingPricing(false);
+    }
+  };
+
+  const handleRechargeWallet = async (event) => {
+    event.preventDefault();
+    setIsRechargingWallet(true);
+    setWalletStatus({ type: "", text: "" });
+
+    try {
+      const { data } = await axios.post(
+        "http://localhost:4000/api/admin/xerox/wallet/recharge",
+        {
+          userId: selectedWalletUser,
+          amount: Number(walletAmount),
+        },
+        { headers: { Authorization: `${localStorage.getItem("token")}` } }
+      );
+      setWalletUsers((currentUsers) =>
+        currentUsers.map((user) =>
+          user._id === data.user._id
+            ? { ...user, wallet: data.user.wallet }
+            : user
+        )
+      );
+      setWalletAmount("");
+      setWalletStatus({
+        type: "success",
+        text: `₹${Number(walletAmount).toFixed(2)} added to ${data.user.name}'s wallet.`,
+      });
+    } catch (error) {
+      console.error(error);
+      setWalletStatus({
+        type: "error",
+        text:
+          error.response?.data?.message || "Could not recharge the wallet.",
+      });
+    } finally {
+      setIsRechargingWallet(false);
     }
   };
 
@@ -372,6 +428,90 @@ export default function AdminHome() {
                     className="h-11 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-100 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSavingPricing ? "Saving..." : "Save pricing"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+          <form onSubmit={handleRechargeWallet}>
+            <div className="grid lg:grid-cols-[240px_1fr]">
+              <div className="border-b border-slate-100 bg-slate-950 px-6 py-6 lg:border-b-0 lg:border-r lg:border-slate-800">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white">
+                  <Icon name="rupee" className="h-5 w-5" />
+                </span>
+                <h2 className="mt-4 text-lg font-bold text-white">
+                  Cash wallet recharge
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-400">
+                  Collect cash at the shop before adding funds to a customer's
+                  wallet.
+                </p>
+              </div>
+
+              <div className="p-6">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-semibold text-slate-700">
+                      Customer
+                    </span>
+                    <select
+                      required
+                      value={selectedWalletUser}
+                      onChange={(event) =>
+                        setSelectedWalletUser(event.target.value)
+                      }
+                      className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                    >
+                      <option value="" disabled>
+                        Select a customer
+                      </option>
+                      {walletUsers.map((user) => (
+                        <option key={user._id} value={user._id}>
+                          {user.name} — {user.email} (Balance: ₹{user.wallet})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-semibold text-slate-700">
+                      Cash received (₹)
+                    </span>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      value={walletAmount}
+                      onChange={(event) => setWalletAmount(event.target.value)}
+                      className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                    />
+                  </label>
+                </div>
+
+                <div className="mt-5 flex min-h-11 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p
+                    role="status"
+                    className={`text-sm font-medium ${
+                      walletStatus.type === "error"
+                        ? "text-rose-600"
+                        : walletStatus.type === "success"
+                          ? "text-emerald-600"
+                          : "text-slate-400"
+                    }`}
+                  >
+                    {walletStatus.text ||
+                      "Confirm cash has been received before recharging."}
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={isRechargingWallet || walletUsers.length === 0}
+                    className="h-11 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-100 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isRechargingWallet ? "Adding cash..." : "Add to wallet"}
                   </button>
                 </div>
               </div>

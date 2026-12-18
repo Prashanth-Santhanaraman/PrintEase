@@ -14,11 +14,11 @@ const adminAccess = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.SECRETKEY); // Verify the token
     req.user = decoded;
     const userDetail = await userModel.findOne({ _id: req.user.userId });
-    if (userDetail.role !== "Admin") {
-      return res.status.json("you are not authorized to use this !");
-    } else {
-      next();
+    if (!userDetail || userDetail.role !== "Admin") {
+      return res.status(403).json({ message: "You are not authorized to use this!" });
     }
+
+    return next();
   } catch (error) {
 
     return res

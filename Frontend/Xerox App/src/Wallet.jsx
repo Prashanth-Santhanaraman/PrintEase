@@ -49,7 +49,7 @@ export default function Wallet() {
         </div>
       </section>
 
-      <section className="mt-6 max-w-2xl rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-6">
+      <section className="mt-6 max-w-2xl rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <div className="flex items-start gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
@@ -57,13 +57,13 @@ export default function Wallet() {
             </svg>
           </span>
           <div>
-            <h2 className="font-bold text-slate-950">Ready for your next print?</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-500">Your wallet balance will be shown again before checkout.</p>
+            <h2 className="font-bold text-slate-950">Need to recharge?</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-500">
+              Visit the shop and pay cash to the admin. They will add the amount
+              to your wallet after receiving payment.
+            </p>
           </div>
         </div>
-        <button className="mt-5 w-full rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 sm:mt-0 sm:w-auto">
-          Recharge the wallet
-        </button>
       </section>
     </main>
   );
