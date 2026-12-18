@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 
 export default function Print() {
   const [amount, setAmount] = useState("");
@@ -11,6 +12,9 @@ export default function Print() {
   const [paperSize, setPaperSize] = useState("A3");
   const [printSide, setPrintSide] = useState("Single Side Print");
   const [walletAmount, setWalletAmount] = useState("");
+  const [contactDetails, setContactDetails] = useState({ email: "", phone: "" });
+  const [contactLoaded, setContactLoaded] = useState(false);
+  const [contactError, setContactError] = useState("");
   const [pricing, setPricing] = useState(null);
   const [pricingError, setPricingError] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
@@ -25,9 +29,18 @@ export default function Print() {
       })
       .then((res) => {
         setWalletAmount(res.data.userInfo.wallet);
+        setContactDetails({
+          email: res.data.userInfo.email || "",
+          phone: res.data.userInfo.phone || "",
+        });
+        setContactError("");
         console.log(res);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setContactError("Could not verify your contact details. Please try again.");
+      })
+      .finally(() => setContactLoaded(true));
 
     axios
       .get("http://localhost:4000/api/xerox/pricing", {
@@ -79,6 +92,9 @@ export default function Print() {
 
   const payThroughWallet = (e) => {
     e.preventDefault();
+    if (!contactLoaded || !hasLinkedContactDetails) {
+      return;
+    }
     
     setLoading(true);
     axios
@@ -106,6 +122,10 @@ export default function Print() {
       });
   };
 
+  const hasLinkedContactDetails =
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactDetails.email.trim()) &&
+    /^\+?[0-9\s()-]{7,20}$/.test(contactDetails.phone.trim());
+
   const handleSubmit = () => {
     // e.preventDefault();
     const formData = new FormData();
@@ -126,9 +146,13 @@ export default function Print() {
       .then((res) => {
         console.log(res);
         setLoading(false);
-        alert("Successfully created your order !")
+        alert("Successfully created your order!");
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setLoading(false);
+        alert(err.response?.data?.message || "Could not create your print request.");
+      });
   };
 
   const handlePDFPageCountAndAmount = (e) => {
@@ -303,6 +327,18 @@ export default function Print() {
           {pricingError && (
             <p className="mb-3 text-sm text-rose-300" role="alert">{pricingError}</p>
           )}
+          {contactError ? (
+            <p className="mb-3 text-sm text-rose-300" role="alert">{contactError}</p>
+          ) : !contactLoaded || !hasLinkedContactDetails ? (
+            <div className="mb-4 rounded-xl border border-amber-200/20 bg-amber-300/10 p-4 text-sm text-amber-100">
+              <p>
+                Add a valid email address and phone number before creating a print request.
+              </p>
+              <Link to="/account" className="mt-2 inline-block font-semibold underline underline-offset-2">
+                Update contact details
+              </Link>
+            </div>
+          ) : null}
           <div className="flex items-end justify-between py-5">
             <span className="text-sm text-slate-300">Estimated total</span>
             <span className="text-3xl font-bold tracking-tight">₹{amount || "0"}</span>
@@ -311,13 +347,14 @@ export default function Print() {
             type="button"
             className="w-full rounded-xl bg-white px-4 py-3.5 font-semibold text-slate-950 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={payThroughWallet}
-            disabled={!selectedFile || !pdfPages || amount === "" || !pricing || Boolean(pricingError)}
+            disabled={!selectedFile || !pdfPages || amount === "" || !pricing || Boolean(pricingError) || !contactLoaded || !hasLinkedContactDetails || Boolean(contactError)}
           >
             Pay with wallet
           </button>
           <button
             type="button"
-            className="mt-3 w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+            className="mt-3 w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!contactLoaded || !hasLinkedContactDetails || Boolean(contactError)}
           >
             Pay through UPI
           </button>

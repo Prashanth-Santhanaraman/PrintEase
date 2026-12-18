@@ -2,6 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/user.model");
+const { hasValidContactDetails } = require("../utils/contact-details");
 const fs = require("fs");
 const pdfParse = require("pdf-parse");
 const { google } = require("googleapis");
@@ -24,6 +25,47 @@ const getUserInfo = async (req, res) => {
   console.log(userInfo);
 
   res.status(200).json({ userInfo });
+};
+
+const updateContactDetails = async (req, res) => {
+  const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
+  const phone = typeof req.body.phone === "string" ? req.body.phone.trim() : "";
+
+  if (!hasValidContactDetails(email, phone)) {
+    return res.status(400).json({
+      message: "Enter a valid email address and phone number.",
+    });
+  }
+
+  try {
+    const existingUser = await userModel.findOne({
+      _id: { $ne: req.user.userId },
+      $expr: { $eq: [{ $toLower: "$email" }, email.toLowerCase()] },
+    });
+    if (existingUser) {
+      return res.status(409).json({ message: "That email is already in use." });
+    }
+
+    const userInfo = await userModel.findByIdAndUpdate(
+      req.user.userId,
+      { $set: { email, phone } },
+      { new: true, runValidators: true, select: "name email phone wallet" }
+    );
+    if (!userInfo) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    return res.status(200).json({
+      message: "Contact details updated successfully.",
+      userInfo,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "That email is already in use." });
+    }
+    console.error("Update contact details error:", error);
+    return res.status(500).json({ message: "Failed to update contact details." });
+  }
 };
 
 const uploadDocumentDrive = async (req, res) => {
@@ -164,6 +206,7 @@ const getAllFiles = async (req, res) => {
 };
 module.exports = {
   getUserInfo,
+  updateContactDetails,
   uploadDocumentDrive,
   getPDFPages,
   getWalletAmount,

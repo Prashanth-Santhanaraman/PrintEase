@@ -93,6 +93,7 @@ export default function Navbar() {
                   <NavLink to="/print" className={linkClass}>New print</NavLink>
                   <NavLink to="/orders" className={linkClass}>My orders</NavLink>
                   <NavLink to="/wallet" className={linkClass}>Wallet</NavLink>
+                  <NavLink to="/account" className={linkClass}>Account</NavLink>
                 </>
               )}
               <button
@@ -130,6 +131,7 @@ export default function Navbar() {
                     <NavLink to="/print" className={linkClass} onClick={() => setMenuOpen(false)}>New print</NavLink>
                     <NavLink to="/orders" className={linkClass} onClick={() => setMenuOpen(false)}>My orders</NavLink>
                     <NavLink to="/wallet" className={linkClass} onClick={() => setMenuOpen(false)}>Wallet</NavLink>
+                    <NavLink to="/account" className={linkClass} onClick={() => setMenuOpen(false)}>Account</NavLink>
                   </>
                 )}
                 <button

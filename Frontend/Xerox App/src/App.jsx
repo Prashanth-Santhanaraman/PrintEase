@@ -13,6 +13,7 @@ import PaymentFailure from "./Payment/PaymentFailure";
 import PaymentHistory from "./Payment/PaymentHistory";
 import AdminHome from "./AdminHome";
 import AllPayments from "./AllPayments";
+import Account from "./Account";
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/loading" element={<Loading />} />
           <Route path="/orders" element={<Myorders />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/admin" element={<AdminHome />} />
           <Route path="/admin/payments" element={<AllPayments />} />
           {/* <Route path="/about" element={<About />} /> */}
